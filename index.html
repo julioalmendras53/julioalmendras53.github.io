@@ -47,6 +47,8 @@ window.addEventListener('error', e => {
     .visor-imagen{flex-direction:column;gap:12px}
     .visor-pie{margin:0;max-width:min(92vw,760px);color:#fff;text-align:center;font-size:16px;line-height:1.35;background:#111;padding:8px 12px;border-radius:8px}
     .galeria-entrada img{cursor:zoom-in}
+    .foto-coincidente{outline:4px solid #55cfff;outline-offset:0}
+    #similar-image-result .foto-coincidente{display:block;width:auto;height:auto;max-width:min(180px,55vw);max-height:135px;margin:.35rem auto .65rem;border-radius:6px}
     .visor-imagen{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.88);box-sizing:border-box;cursor:zoom-out}
     .visor-imagen[hidden]{display:none}
     .visor-imagen img{display:block;max-width:96vw;max-height:94vh;width:auto;height:auto;object-fit:contain;border-radius:8px;background:#fff;box-shadow:0 8px 40px rgba(0,0,0,.45);cursor:zoom-out}
@@ -268,14 +270,16 @@ window.addEventListener('error', e => {
       homotecia:  { definicion: "Zoom geométrico a una figura que consta de un centro y una razón y fundamentalmente se amplía o reduce según que número real le coloques de razón." , imagen: "images/homotecia.jpg"  },
       "espíritu":{ definicion: "Parte inmaterial del binomio cuerpo y mente que sobrevive a la muerte y sirve para pensar, sentir y querer." , imagen: "images/espíritu.png" }, 
       alma:       { definicion: "Soplo que Adonai puso a Adán como añadido a su ser más bruto y que se traspasó al género humano." },
-      messi:      { definicion: "Genio del gol en fútbol.", imagenes: ["images/messi-1.jpg?v=20261005c", "images/messi-2.jpg?v=20261005c", "images/messi-3.jpg?v=20261005c", "images/messi-4.jpg?v=20261005c", "images/messi-5.jpg?v=20261005c", "images/messi-6.jpg?v=20261005d", "images/messi-7.jpg?v=20261005d"], piesArchivo: {
+      messi:      { definicion: "Genio del gol en fútbol.", imagenes: ["images/messi-1.jpg?v=20261005c", "images/messi-2.jpg?v=20261005c", "images/messi-3.jpg?v=20261005c", "images/messi-4.jpg?v=20261005c", "images/messi-5.jpg?v=20261005c", "images/messi-6.jpg?v=20261005d", "images/messi-7.jpg?v=20261005d", "images/messi-8.webp", "images/messi-9.webp"], piesArchivo: {
         "messi-1.jpg": "Messi junto a Antonela, de noche, con la camiseta de Argentina.",
         "messi-2.jpg": "Messi saludando de mano a Donald Trump con la selección.",
         "messi-3.jpg": "Messi festejando un gol ante Austria.",
         "messi-4.jpg": "Messi levantando la Copa del Mundo en el estadio Lusail.",
         "messi-5.jpg": "Messi tomando mate en el sofá con sus tres hijos.",
         "messi-6.jpg": "Messi firmando su extensión de contrato en Inter Miami, en el nuevo estadio.",
-        "messi-7.jpg": "Messi mostrando la camiseta número 10 del Barcelona."
+        "messi-7.jpg": "Messi mostrando la camiseta número 10 del Barcelona.",
+        "messi-8.webp": "Messi joven mostrando su medalla olímpica.",
+        "messi-9.webp": "Messi con la camiseta argentina y dos trofeos de la Copa América."
       } }, 
       genio:      { definicion: "Poder mental extraordinario que produce obras de excepcional precio." },
       inteligencia:{ definicion: "Capacidad de aprender y resolver problemas adaptándose plásticamente al entorno." , imagen:"images/inteligencia.jpg" }, 
@@ -898,7 +902,7 @@ searchInput.addEventListener('input', () => {
 
     let revisionBusquedaVisual = 0;
 
-    function renderEntry(term, plain=false, push=true) {
+    function renderEntry(term, plain=false, push=true, fotoCoincidente=null) {
       revisionBusquedaVisual++;
       if (/[¿?]/.test(term) && window.responderPreguntaDiccionario) {
         searchInput.value = term;
@@ -985,7 +989,9 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
         output.querySelectorAll('.galeria-entrada img').forEach(img => {
           img.tabIndex = 0;
           img.setAttribute('role','button');
-          img.setAttribute('aria-label',(img.alt || 'Imagen') + ': ampliar');
+          const destacada = img.getAttribute('src') === fotoCoincidente;
+          if (destacada) (img.closest('figure') || img).classList.add('foto-coincidente');
+          img.setAttribute('aria-label',(destacada ? 'Referencia de la búsqueda. ' : '') + (img.alt || 'Imagen') + ': ampliar');
           const abrir = () => {
             let visor = document.getElementById('visor-imagen-galeria');
             if (!visor) {
@@ -1307,13 +1313,12 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
     }
 
     function puntuacionCroma(q, refs, w) {
-      const xs=refs.map(r=>interseccionCroma(q.bins,r.bins,w)).sort((a,b)=>b-a);
-      if(xs.length<2) return {media:0, apoyo:0};
-      const media=(xs[0]+xs[1])/2;
-      const corte=Math.max(.02, xs[0]*.45);
-      let apoyo=0;
-      for(const x of xs) if(x>=corte) apoyo++;
-      return {media, apoyo};
+      const votos = refs.map(r => ({src: r.src, peso: interseccionCroma(q.bins,r.bins,w)}))
+        .sort((a, b) => b.peso - a.peso);
+      if (votos.length < 2) return {media: 0, apoyo: 0};
+      const media = (votos[0].peso + votos[1].peso) / 2;
+      const corte = Math.max(.02, votos[0].peso * .45);
+      return {media, apoyo: votos.filter(v => v.peso >= corte).length, src: votos[0].src};
     }
 
     // El color de la firma tiene que variar dentro de la mancha tanto como en las fotos
@@ -1374,7 +1379,7 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
         const umbral=techo+.5*(suelo-techo);
         const sc=puntuacionCroma(consulta, propias, pesos);
         if(!(sc.apoyo>=2 && texturaCompatible(consulta, propias) && repartoCompatible(consulta, propias, pesos) && sc.media>umbral && sc.media>techo*1.12)) continue;
-        candidatos.push({palabra:grupo.palabra, score:sc.media});
+        candidatos.push({palabra:grupo.palabra, src:sc.src, score:sc.media});
       }
       candidatos.sort((a,b)=>b.score-a.score);
       if(!candidatos.length) return null;
@@ -1382,17 +1387,21 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
       return candidatos[0];
     }
 
-    function mostrarParecida(palabra, detalle, nota, titulo = 'Imagen parecida encontrada') {
+    function mostrarParecida({palabra, src}, detalle, nota, titulo = 'Imagen parecida encontrada') {
       const encabezado = document.createElement('strong');
       encabezado.textContent = titulo;
       const boton = document.createElement('button');
       boton.type = 'button';
       boton.id = 'similar-image-result';
       boton.style.cssText = 'cursor:pointer;font:inherit;padding:.45rem .75rem';
-      boton.textContent = detalle ? palabra + ' — ' + detalle : palabra;
+      const foto = document.createElement('img');
+      foto.src = src;
+      foto.alt = 'Foto de referencia';
+      foto.className = 'foto-coincidente';
+      boton.append(foto, detalle ? palabra + ' — ' + detalle : palabra);
       boton.addEventListener('click', () => {
         document.getElementById('search-input').value = palabra;
-        renderEntry(palabra, false, true);
+        renderEntry(palabra, false, true, src);
       });
       const accion = document.createElement('p'), explicacion = document.createElement('p');
       accion.append(boton);
@@ -1421,7 +1430,7 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
         const entradas = Object.entries(dictionary).map(([palabra, entrada]) => [palabra, rutasImagenesDe(entrada)])
           .filter(([, rutas]) => rutas.length);
         try {
-          const visual = await import('./js/busqueda-visual.mjs');
+          const visual = await import('./js/busqueda-visual.mjs?v=referencia-1');
           const indice = await visual.cargarIndice();
           const grupos = await visual.prepararGrupos(entradas, indice, cargarImagen);
           if (!vigente()) return;
@@ -1431,15 +1440,15 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
             if (!vigente()) return;
             if (distanciaVisual(firma, referencia) <= .045) {
               document.getElementById('search-input').value = copia.palabra;
-              renderEntry(copia.palabra, false, true);
+              renderEntry(copia.palabra, false, true, copia.src);
               return;
             }
           }
           informar('Preparando la búsqueda por contenido…');
-          const palabra = await visual.sugerir(imagen, grupos, indice, cargarImagen, informar);
+          const resultado = await visual.sugerir(imagen, grupos, indice, cargarImagen, informar);
           if (!vigente()) return;
-          if (palabra) {
-            mostrarParecida(palabra, '', 'Abre la definición para ver sus ejemplos.', 'Posible entrada por el contenido de tu foto');
+          if (resultado) {
+            mostrarParecida(resultado, '', 'Abre la definición para ver esta foto marcada en celeste.', 'Posible entrada por el contenido de tu foto');
           } else {
             informar('Sin coincidencias claras. Prueba otra foto donde se vea mejor el sujeto.');
           }
@@ -1488,12 +1497,12 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
               // encontradas dentro de una región de la fotografía.
               const peorLocal=Math.max(regional,descriptorRegional);
               const distancia=global*.12+regional*.20+descriptor*.16+descriptorRegional*.40+peorLocal*.12;
-              const dato={palabra,distancia,global,regional,descriptor,descriptorRegional};
+              const dato={palabra,src,distancia,global,regional,descriptor,descriptorRegional};
               coincidencias.push(dato);
               if(!mejorDePalabra||distancia<mejorDePalabra.distancia){
                 mejorDePalabra=dato;
               }
-              cromas.push(await cromaDesdeSrc(src));
+              cromas.push({src, ...await cromaDesdeSrc(src)});
             }catch(_){}
           }
           if(mejorDePalabra) candidatos.push(mejorDePalabra);
@@ -1508,7 +1517,7 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
         const mejor=candidatos[0]||null, segundo=candidatos[1]||null;
         // El texto escrito en el buscador no interviene: solo se rellena al decidir.
         if(mejor&&mejor.global<=.045){
-          document.getElementById('search-input').value=mejor.palabra;renderEntry(mejor.palabra,false,true);return;
+          document.getElementById('search-input').value=mejor.palabra;renderEntry(mejor.palabra,false,true,mejor.src);return;
         }
         if(mejor){
           const similitud=Math.max(0,Math.min(100,(1-mejor.distancia)*100));
@@ -1523,7 +1532,7 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
           const consistente=similitud>=84 && similitudGlobal>=76 && similitudRegional>=80 && similitudDescriptor>=78 && margen>=0.015;
           if(consistente){
             const pct=similitud.toFixed(1).replace('.',',');
-            mostrarParecida(mejor.palabra, pct+' % de similitud', 'Coincidencia visual contrastada por forma, color, bordes y regiones.');
+            mostrarParecida(mejor, pct+' % de similitud', 'Coincidencia visual contrastada por forma, color, bordes y regiones.');
             return;
           }
         }
@@ -1535,26 +1544,28 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
           const cercanas=mejores.filter(x=>x.descriptorRegional<=.24 && x.regional<=.48);
           if(cercanas.length<2) return null;
           const usadas=cercanas.slice(0,3);
-          const media=usadas.reduce((a,x)=>a+x.distancia,0)/usadas.length;
-          const regional=usadas.reduce((a,x)=>a+x.regional,0)/usadas.length;
-          const descriptor=usadas.reduce((a,x)=>a+x.descriptorRegional,0)/usadas.length;
+          const votosFotos = usadas.map(x => ({
+            src: x.src,
+            distancia: x.descriptorRegional * .58 + x.distancia * .28 + x.regional * .05
+          })).sort((a, b) => a.distancia - b.distancia);
+          const media = votosFotos.reduce((suma, foto) => suma + foto.distancia, 0) / votosFotos.length;
           // Premia que varias referencias encuentren una región parecida al objeto.
           const apoyo=Math.min(3,cercanas.length);
-          const score=descriptor*.58 + media*.28 + regional*.05 - apoyo*.035;
-          return {palabra:grupo.palabra,score,apoyo,media};
+          const score=media - apoyo*.035;
+          return {palabra:grupo.palabra,src:votosFotos[0].src,score,apoyo};
         }).filter(Boolean).sort((a,b)=>a.score-b.score);
         if(votos.length){
           const ganador=votos[0], rival=votos[1];
           const separado=!rival || ganador.score<=rival.score-.025;
           if(ganador.apoyo>=2 && ganador.score<=.245 && separado){
-            mostrarParecida(ganador.palabra, ganador.apoyo+' referencias coincidentes', 'Varias fotografías de aprendizaje apoyan la misma entrada; no se exige que la foto nueva sea una copia de una referencia.');
+            mostrarParecida(ganador, ganador.apoyo+' referencias coincidentes', 'Varias fotografías de aprendizaje apoyan la misma entrada; no se exige que la foto nueva sea una copia de una referencia.');
             return;
           }
         }
 
         const consenso=decidirConsenso(cromaBuscada, porPalabra);
         if(consenso){
-          mostrarParecida(consenso.palabra, 'consenso de color', 'Varias fotos visibles de la entrada coinciden en el color saturado. No hace falta que sea una copia de una sola de ellas.');
+          mostrarParecida(consenso, 'consenso de color', 'Varias fotos visibles de la entrada coinciden en el color saturado. No hace falta que sea una copia de una sola de ellas.');
           return;
         }
         output.textContent='Sin coincidencias por aspecto. La búsqueda por contenido no estuvo disponible en este intento.';

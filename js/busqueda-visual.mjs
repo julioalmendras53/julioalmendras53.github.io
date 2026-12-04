@@ -21,7 +21,7 @@ function leerVector(base64) {
 
 export async function cargarIndice() {
   if (!indicePendiente) {
-    indicePendiente = fetch(new URL('./datos/indice-visual.json', import.meta.url))
+    indicePendiente = fetch(new URL('./datos/indice-visual.json?v=referencia-1', import.meta.url))
       .then(async respuesta => {
         if (!respuesta.ok) throw new Error('Índice visual no disponible');
         const indice = await respuesta.json();
@@ -162,13 +162,14 @@ export function clasificar(consulta, grupos, indice) {
   const opciones = [];
   for (const {palabra, referencias} of grupos) {
     const afinidades = referencias.filter(r => r.ficha.vector)
-      .map(r => coseno(consulta, r.ficha.vector)).sort((a, b) => b - a);
+      .map(r => ({src: r.src, similitud: coseno(consulta, r.ficha.vector)}))
+      .sort((a, b) => b.similitud - a.similitud);
     if (!afinidades.length) continue;
     const apoyo = afinidades.slice(0, 3);
-    const media = apoyo.reduce((a, b) => a + b, 0) / apoyo.length;
-    const visual = 0.65 * apoyo[0] + 0.35 * media;
+    const media = apoyo.reduce((suma, foto) => suma + foto.similitud, 0) / apoyo.length;
+    const visual = 0.65 * apoyo[0].similitud + 0.35 * media;
     const etiqueta = indice.etiquetas[palabra];
-    opciones.push({palabra, visual, texto: etiqueta ? coseno(consulta, etiqueta) : null});
+    opciones.push({palabra, src: apoyo[0].src, visual, texto: etiqueta ? coseno(consulta, etiqueta) : null});
   }
 
   // Una escena desconocida puede estar cerca de una foto por casualidad.
@@ -189,7 +190,8 @@ export function clasificar(consulta, grupos, indice) {
   }
   candidatas.sort((a, b) => b.score - a.score);
   if (!candidatas.length || (candidatas[1] && candidatas[0].score - candidatas[1].score < 0.035)) return null;
-  return candidatas[0].palabra;
+  const {palabra, src} = candidatas[0];
+  return {palabra, src};
 }
 
 export async function sugerir(imagen, grupos, indice, cargarImagen, informar) {

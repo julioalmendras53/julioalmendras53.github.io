@@ -13,12 +13,23 @@ test('La búsqueda reconoce ejemplos reservados y conserva las copias exactas', 
   t.mock.method(globalThis, 'fetch', async () => new Response(json));
   const indice = await cargarIndice();
   const grupos = await prepararGrupos(entradas, indice, () => { throw new Error('Referencia sin indexar'); });
+  const fotosMessi = grupos.find(g => g.palabra === 'messi').referencias;
+  for (const src of ['images/messi-8.webp', 'images/messi-9.webp']) {
+    assert.ok(indice.imagenes[src]?.vector);
+    const copia = posiblesCopias(indice.imagenes[src].mini, grupos)[0];
+    assert.equal(copia.src, src);
+    assert.ok(fotosMessi.some(r => r.src === copia.src));
+  }
   for (const [palabra, archivo] of [['messi', 'messi-1.jpg'], ['ababol', 'ababol-1.jpg'], ['león', 'leon-1.jpg']]) {
     const grupo = grupos.find(g => g.palabra === palabra);
     const muestra = grupo.referencias.find(r => r.src.split('?')[0].endsWith('/' + archivo));
     assert.equal(posiblesCopias(muestra.ficha.mini, grupos)[0].palabra, palabra);
     const sinMuestra = grupos.map(g => ({...g, referencias: g.referencias.filter(r => r !== muestra)}));
-    assert.equal(clasificar(muestra.ficha.vector, sinMuestra, indice), palabra);
+    const resultado = clasificar(muestra.ficha.vector, sinMuestra, indice);
+    const afinidad = foto => foto.ficha.vector.reduce((s, v, i) => s + v * muestra.ficha.vector[i], 0);
+    const rivales = grupo.referencias.filter(r => r !== muestra);
+    const mejor = rivales.reduce((a, b) => afinidad(a) >= afinidad(b) ? a : b);
+    assert.deepEqual(resultado, {palabra, src: mejor.src});
   }
 });
 
