@@ -114,7 +114,7 @@ window.addEventListener('error', e => {
   <div id="search-container">
     <input type="text" id="search-input" placeholder="Palabra o pregunta con ?" aria-label="Busca una palabra o escribe una pregunta con signo de interrogación" aria-describedby="search-help" />
     <button id="search-button">Buscar</button>
-    <button id="image-search-button" type="button" title="Buscar por imagen exacta" aria-label="Buscar por imagen exacta">📷</button>
+    <button id="image-search-button" type="button" title="Buscar por foto, incluso una nueva" aria-label="Buscar por foto, incluso una nueva">📷</button>
     <input type="file" id="image-search-input" accept="image/*" />
   </div>
   <p id="search-help">Con «?» preguntas al agente: ¿Cuántos verbos tienen video?</p>
@@ -896,7 +896,10 @@ searchInput.addEventListener('input', () => {
       return true;
     }
 
+    let revisionBusquedaVisual = 0;
+
     function renderEntry(term, plain=false, push=true) {
+      revisionBusquedaVisual++;
       if (/[¿?]/.test(term) && window.responderPreguntaDiccionario) {
         searchInput.value = term;
         window.responderPreguntaDiccionario(term);
@@ -1379,26 +1382,85 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
       return candidatos[0];
     }
 
-    function mostrarParecida(palabra, detalle, nota) {
-      const p=palabra.replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
-      output.innerHTML='<strong>Imagen parecida encontrada</strong><p><button type="button" id="similar-image-result" style="cursor:pointer;font:inherit;padding:.45rem .75rem;">'+p+' — '+detalle+'</button></p><p>'+nota+'</p>';
-      document.getElementById('similar-image-result').addEventListener('click',()=>{document.getElementById('search-input').value=palabra;renderEntry(palabra,false,true);});
-      resetBtn.style.display='none'; setMediaButtons(false);
+    function mostrarParecida(palabra, detalle, nota, titulo = 'Imagen parecida encontrada') {
+      const encabezado = document.createElement('strong');
+      encabezado.textContent = titulo;
+      const boton = document.createElement('button');
+      boton.type = 'button';
+      boton.id = 'similar-image-result';
+      boton.style.cssText = 'cursor:pointer;font:inherit;padding:.45rem .75rem';
+      boton.textContent = detalle ? palabra + ' — ' + detalle : palabra;
+      boton.addEventListener('click', () => {
+        document.getElementById('search-input').value = palabra;
+        renderEntry(palabra, false, true);
+      });
+      const accion = document.createElement('p'), explicacion = document.createElement('p');
+      accion.append(boton);
+      explicacion.textContent = nota;
+      output.replaceChildren(encabezado, accion, explicacion);
+      resetBtn.style.display = 'none';
+      setMediaButtons(false);
     }
 
-    // Motor visual general: no hay detectores privilegiados por palabra.
-    // Cada foto visible de cada entrada participa. Primero se busca una copia cercana.
-    // Si no la hay, una entrada con varias fotos puede ganar por consenso de color.
+    async function buscarPorImagen(file) {
+      const boton = document.getElementById('image-search-button');
+      if (boton.disabled) return;
+      const revision = ++revisionBusquedaVisual;
+      const vigente = () => revision === revisionBusquedaVisual;
+      const informar = mensaje => { if (vigente()) output.textContent = mensaje; };
+      const textoOriginal = boton.textContent;
+      boton.disabled = true;
+      boton.textContent = '…';
+      resetBtn.style.display = 'none';
+      setMediaButtons(false);
+      informar('Buscando la foto en el diccionario…');
+      try {
+        const src = await archivoADataURL(file);
+        const imagen = await cargarImagen(src);
+        const firma = await huellaVisualDesdeSrc(src);
+        const entradas = Object.entries(dictionary).map(([palabra, entrada]) => [palabra, rutasImagenesDe(entrada)])
+          .filter(([, rutas]) => rutas.length);
+        try {
+          const visual = await import('./js/busqueda-visual.mjs');
+          const indice = await visual.cargarIndice();
+          const grupos = await visual.prepararGrupos(entradas, indice, cargarImagen);
+          if (!vigente()) return;
+          for (const copia of visual.posiblesCopias(visual.miniatura(imagen), grupos)) {
+            let referencia;
+            try { referencia = await huellaVisualDesdeSrc(copia.src); } catch { continue; }
+            if (!vigente()) return;
+            if (distanciaVisual(firma, referencia) <= .045) {
+              document.getElementById('search-input').value = copia.palabra;
+              renderEntry(copia.palabra, false, true);
+              return;
+            }
+          }
+          informar('Preparando la búsqueda por contenido…');
+          const palabra = await visual.sugerir(imagen, grupos, indice, cargarImagen, informar);
+          if (!vigente()) return;
+          if (palabra) {
+            mostrarParecida(palabra, '', 'Abre la definición para ver sus ejemplos.', 'Posible entrada por el contenido de tu foto');
+          } else {
+            informar('Sin coincidencias claras. Prueba otra foto donde se vea mejor el sujeto.');
+          }
+          return;
+        } catch (error) {
+          if (!vigente()) return;
+          console.warn('Búsqueda por contenido no disponible', error);
+          informar('Búsqueda por contenido no disponible. Comparando el aspecto de las fotos…');
+          await buscarPorRasgos(src, firma, vigente);
+        }
+      } catch (error) {
+        console.error('Error en búsqueda por imagen:', error);
+        informar('No se pudo analizar la imagen seleccionada.');
+      } finally {
+        boton.disabled = false;
+        boton.textContent = textoOriginal;
+      }
+    }
 
-    async function buscarImagenExacta(file) {
-      const boton=document.getElementById('image-search-button'),textoOriginal=boton.textContent;
-      boton.disabled=true;boton.textContent='…';output.textContent='Comparando con las fotografías del diccionario… (motor local v13)';
-      try{
-        // v10 local: la búsqueda por fotografía no usa API ni agente externo.
-        // Cada imagen visible de una entrada actúa como referencia del objeto.
-        output.textContent='Comparando con las fotografías del diccionario… (motor local v13)';
-        const buscadaSrc=await archivoADataURL(file);
-        const buscada=await huellaVisualDesdeSrc(buscadaSrc);
+    // Sigue disponible la comparación local si el dispositivo no puede cargar el modelo.
+    async function buscarPorRasgos(buscadaSrc, buscada, vigente) {
         const regionesBuscada=await huellasRegionalesDesdeSrc(buscadaSrc);
         const descriptorBuscada=await descriptorSemanticoDesdeSrc(buscadaSrc);
         const descriptoresRegionalesBuscada=await descriptoresRegionalesDesdeSrc(buscadaSrc);
@@ -1408,6 +1470,7 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
         const porPalabra=[];
         const gruposVisuales=[];
         for(const [palabra,entry] of entradas){
+          if (!vigente()) return;
           let mejorDePalabra=null;
           const cromas=[];
           const coincidencias=[];
@@ -1440,6 +1503,7 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
           }
           if(cromas.length) porPalabra.push({palabra,cromas});
         }
+        if (!vigente()) return;
         candidatos.sort((a,b)=>a.distancia-b.distancia);
         const mejor=candidatos[0]||null, segundo=candidatos[1]||null;
         // El texto escrito en el buscador no interviene: solo se rellena al decidir.
@@ -1493,10 +1557,8 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
           mostrarParecida(consenso.palabra, 'consenso de color', 'Varias fotos visibles de la entrada coinciden en el color saturado. No hace falta que sea una copia de una sola de ellas.');
           return;
         }
-        output.innerHTML='<strong>Sin coincidencias.</strong><p>No encontré una coincidencia visual suficientemente consistente. Prefiero no proponer una palabra antes que dar una coincidencia débil.</p>';
+        output.textContent='Sin coincidencias por aspecto. La búsqueda por contenido no estuvo disponible en este intento.';
         resetBtn.style.display='none';setMediaButtons(false);
-      }catch(error){console.error('Error en búsqueda por imagen:',error);output.textContent='No se pudo analizar la imagen seleccionada.';}
-      finally{boton.disabled=false;boton.textContent=textoOriginal;}
     }
 
     document.getElementById('image-search-button').addEventListener('click', () => {
@@ -1505,7 +1567,7 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
     document.getElementById('image-search-input').addEventListener('change', event => {
       const file = event.target.files && event.target.files[0];
       event.target.value = '';
-      if (file) buscarImagenExacta(file);
+      if (file) buscarPorImagen(file);
     });
 
     // Listeners
