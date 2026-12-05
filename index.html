@@ -40,6 +40,10 @@ window.addEventListener('error', e => {
     }
     .galeria-entrada{display:flex;flex-wrap:wrap;gap:8px;margin-top:.6rem}
     .galeria-entrada img{flex:1 1 220px;width:100%;max-width:100%;height:auto;max-height:420px;object-fit:contain;background:#fff;border:1px solid #e4e4e4;border-radius:8px}
+    .galeria-entrada.galeria-2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+    .galeria-entrada.galeria-2col figure{margin:0;min-width:0}
+    .galeria-entrada.galeria-2col img{flex:none;width:100%;max-width:100%;height:auto;max-height:none;object-fit:contain}
+    @media(max-width:520px){.galeria-entrada.galeria-2col{grid-template-columns:1fr}}
     .galeria-entrada.galeria-3x3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
     .galeria-entrada.galeria-3x3 figure{position:relative;margin:0;min-width:0;aspect-ratio:1/1;overflow:hidden;border-radius:8px;border:1px solid #e4e4e4;background:#111}
     .galeria-entrada.galeria-3x3 figure img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;border:0;border-radius:0;aspect-ratio:auto}
@@ -556,6 +560,7 @@ window.addEventListener('error', e => {
         "leon-2.jpg": "León y leona juntos y tranquilos sobre un montículo en la sabana, al atardecer.",
         "leon-3.jpg": "León de melena dorada de pie sobre un montículo en la sabana, al atardecer."
       } },
+      ballena: { definiciones: ["1. f. Zool. Mamífero marino del orden de los cetáceos, de gran tamaño, que respira por espiráculos situados en lo alto de la cabeza y que, en lugar de dientes, tiene láminas córneas llamadas barbas, con las que filtra el alimento. La ballena azul es el animal más grande que ha existido.", "2. f. Cada una de las láminas córneas que la ballena tiene en la mandíbula superior, usadas antiguamente como varillas de corsés y paraguas.", "3. f. coloq. Persona muy gorda."], categorias: ["sustantivo"], imagenes: ["images/ballena-1.jpg", "images/ballena-2.jpg"] },
       mapear:{ definiciones: [ 
                                  "1.Crear mapas de territorios con sus límites." , 
                                  "2.Investigar la parte en el todo, por ejemplo: los genes en los cromosomas.",
@@ -987,7 +992,7 @@ searchInput.addEventListener('input', () => {
           return pies[i] ? String(pies[i]) : '';
         };
         const imagenHtml = imagenesVisibles.length
-          ? `<div class="galeria-entrada${entry.imagenes?.length > 1 ? ' galeria-3x3' : ''}">${imagenesVisibles.map((src, i) => {
+          ? `<div class="galeria-entrada${entry.imagenes?.length > 2 ? ' galeria-3x3' : entry.imagenes?.length === 2 ? ' galeria-2col' : ''}">${imagenesVisibles.map((src, i) => {
               const pie = referenciaExterna && i === 0
                 ? (pieCompartido || 'Foto compartida de la búsqueda.')
                 : pieDeImagen(src, referenciaExterna ? i - 1 : i);
