@@ -112,6 +112,73 @@ const famososIniciales = {
   'vencer-gero': { archivo: 'videos/vencer-gero.webm', medio: 'video', nombres: ['Gero Arias', 'Viruzz'] }
 };
 
+const consultasGramaticales = [
+  {
+    pregunta: '¿Qué función cumple «el volumen» en «El volumen subió» y en «El músico subió el volumen»? ¿Cómo puedo distinguir el sujeto del complemento directo?',
+    reconoce: t => /\bvolumen\b/.test(t) && /\b(?:subir|sube|subio)\b/.test(t) &&
+      /\b(?:sujeto|complemento|objeto directo|funcion|transitiv\w*)\b|\bvolumen subio\b.*\bsubio el volumen\b/.test(t),
+    respuesta: 'En «El volumen subió», «el volumen» es el sujeto. Al ponerlo en plural, el verbo también cambia («Los volúmenes subieron»). En «El músico subió el volumen», el sujeto es «el músico» y «el volumen» es el complemento directo. Puedes sustituirlo por «lo» («El músico lo subió»).',
+    palabras: ['subir']
+  },
+  {
+    pregunta: 'Si decimos «venció un obstáculo» y «venció a su rival», ¿por qué aparece la preposición «a» solo en el segundo caso?',
+    reconoce: t => /\bvenc\w*\b/.test(t) && /\brival\b/.test(t) &&
+      /\b(?:obstaculo|preposicion|complemento directo|a personal|funcion|por que .*\ba)\b/.test(t),
+    respuesta: '«Un obstáculo» y «a su rival» son complementos directos. «Su rival» designa a una persona concreta y por eso lleva la «a» personal. «Un obstáculo» designa una cosa y aquí se construye sin preposición. En ambos casos puedes sustituir el complemento por «lo» y decir «lo venció».',
+    palabras: ['vencer']
+  },
+  {
+    pregunta: 'En el video de Davo y Gastón, la frase «uno es más alto que el otro» expresa una comparación. ¿Qué función cumple «que» y cómo cambiaría la frase si ambos midieran lo mismo?',
+    reconoce: t => (/\bmas alt[oa]s? que\b/.test(t) && /\b(?:compar\w*|funcion|papel|igualdad|tan|mismo|que significa)\b/.test(t)) ||
+      (/\bdavo\b/.test(t) && /\bgaston\b/.test(t) && /\b(?:comparativ\w*|igualdad|midieran lo mismo|funcion cumple que)\b/.test(t)),
+    respuesta: '«Más alto que» expresa una comparación de superioridad. «Que» introduce el segundo término de la comparación («el otro»). Si ambos midieran lo mismo, diríamos «Uno es tan alto como el otro». «Tan … como» expresa igualdad.',
+    palabras: ['vencer']
+  },
+  {
+    pregunta: '¿Qué categoría gramatical tiene «criba» en «la criba de Eratóstenes» y en «el algoritmo criba los números»? ¿Qué pistas da cada frase?',
+    reconoce: t => /\bcriba\b/.test(t) && /\b(?:sustantivo|verbo|categoria gramatical|clase de palabra)\b|\bcriba de eratostenes\b.*\bcriba los numeros\b/.test(t),
+    respuesta: 'En «la criba de Eratóstenes», «criba» es un sustantivo femenino. Lleva el artículo «la» y da nombre a un procedimiento. En «el algoritmo criba los números», «criba» es la tercera persona del singular del presente de indicativo de «cribar». Si cambias el sujeto a plural, el verbo cambia con él («los algoritmos criban los números»).',
+    palabras: ['criba']
+  },
+  {
+    pregunta: 'Si «los» representa «los cordones», ¿por qué va delante del verbo en «los ata» y pegado al final en «átalos»?',
+    reconoce: t => /\batalos\b/.test(t) && /\b(?:los ata|cordones|pronombre|enclitico|imperativo|pegado|tilde|por que)\b/.test(t),
+    respuesta: '«Los» sustituye a «los cordones» y funciona como complemento directo en ambos casos. En «los ata», «ata» está en presente de indicativo y el pronombre va delante, separado (proclítico). En la orden «átalos», el imperativo afirmativo «ata» lleva el pronombre unido al final (enclítico). «Átalos» lleva tilde porque es esdrújula.',
+    palabras: ['atar', 'proclitico', 'enclitico']
+  },
+  {
+    pregunta: 'En «dijo que creía que estaba sentido», ¿de qué verbo depende cada una de las dos oraciones introducidas por «que»?',
+    reconoce: t => /\bdijo que creia que\b/.test(t) ||
+      (/\brecursivo\b/.test(t) && /\bsubordinadas\b|\bdos que\b/.test(t)),
+    respuesta: 'De «dijo» depende toda la subordinada «que creía que estaba sentido». Dentro de ella, de «creía» depende «que estaba sentido». Cada subordinada funciona como complemento directo del verbo del que depende. El primer «que» introduce todo lo que se dijo y el segundo introduce lo que se creía.',
+    palabras: ['recursivo']
+  },
+  {
+    pregunta: '¿Qué entradas del diccionario tienen acepciones de distintas categorías gramaticales, como «semántica», que funciona como sustantivo en «la semántica» y como adjetivo en «una relación semántica»?',
+    reconoce: t => /\b(?:entradas|palabras|lemas|acepciones)\b/.test(t) &&
+      /\b(?:(?:distintas|diferentes|varias|multiples|dos|2|mas de una) (?:categorias?|clases? de palabras?)|categorias? (?:gramaticales? )?(?:distintas|diferentes))\b/.test(t),
+    responder: consultarCategoriasMultiples
+  }
+];
+
+function buscarConsultaGramatical(texto) {
+  const sinComillas = texto.replace(/[«»“”‘’"']/g, '').replace(/\s+/g, ' ').trim();
+  return consultasGramaticales.find(consulta => consulta.reconoce(sinComillas));
+}
+
+function consultarCategoriasMultiples() {
+  const palabras = Object.keys(dictionary).filter(palabra => {
+    const entrada = dictionary[palabra];
+    return numeroDeDefiniciones(entrada) > 1 && new Set(listaDeCategorias(entrada)).size > 1;
+  }).sort(collatorEs.compare);
+  return {
+    tipo: 'categoriasMultiples', palabras, mostrarLista: true,
+    respuesta: 'Encontré ' + palabras.length + (palabras.length === 1 ? ' entrada con varias acepciones' : ' entradas con varias acepciones') + ' y más de una categoría gramatical registrada en el diccionario.',
+    nota: palabras.includes('semántica')
+      ? 'En «la semántica», el sustantivo nombra una disciplina. En «una relación semántica», el adjetivo caracteriza al sustantivo «relación» y concuerda con él en género y número («unas relaciones semánticas»).' : ''
+  };
+}
+
 const ejemplosAgente = [
   '¿Cuáles son las definiciones que tienen circularidad?',
   '¿Cuáles definiciones se definen con la misma palabra?',
@@ -131,7 +198,8 @@ const ejemplosAgente = [
   '¿Cuántos famosos aparecen en imagen o video?',
   '¿Cuántas palabras tienen una sola definición?',
   '¿Cuántas palabras tienen 2 definiciones?',
-  '¿Cuántas palabras tienen más de 2 definiciones?'
+  '¿Cuántas palabras tienen más de 2 definiciones?',
+  ...consultasGramaticales.map(consulta => consulta.pregunta)
 ];
 
 function limpiarConsulta(pregunta) {
@@ -671,6 +739,11 @@ function consultarCircularidad(texto) {
 
 function analizarPreguntaDiccionario(pregunta) {
   const texto = limpiarConsulta(pregunta);
+  const gramatical = buscarConsultaGramatical(texto);
+  if (gramatical) {
+    if (gramatical.responder) return gramatical.responder();
+    return { respuesta: gramatical.respuesta, palabras: gramatical.palabras.filter(p => Object.hasOwn(dictionary, p)), mostrarLista: true };
+  }
   const ayuda = respuesta => ({ respuesta, palabras: [], ejemplos: ejemplosAgente });
   const circularidad = consultarCircularidad(texto);
   if (circularidad) return circularidad;
@@ -839,6 +912,9 @@ window.responderPreguntaDiccionario = function(pregunta) {
       resultado.palabras.forEach((palabra, indice) => {
         if (indice) listado.appendChild(document.createTextNode(', '));
         listado.appendChild(enlace(palabra));
+        if (resultado.tipo === 'categoriasMultiples') {
+          listado.appendChild(document.createTextNode(' (' + [...new Set(listaDeCategorias(dictionary[palabra]))].join(', ') + ')'));
+        }
       });
       detalle.appendChild(listado);
     }
@@ -881,10 +957,10 @@ window.responderPreguntaDiccionario = function(pregunta) {
 (function cargarExtensiones() {
   if (typeof document === 'undefined' || !document.head || !document.createElement) return;
   const base = document.currentScript?.src || new URL('js/agente.js', document.baseURI).href;
-  function cargar(nombre) {
+  function cargar(nombre, version = '20261006-botones-lema') {
     return new Promise(resolve => {
       const script = document.createElement('script');
-      script.src = new URL(nombre + '?v=20261006-botones-lema', base).href;
+      script.src = new URL(nombre + '?v=' + version, base).href;
       script.onload = () => resolve(true);
       script.onerror = () => resolve(false);
       document.head.appendChild(script);
@@ -892,6 +968,6 @@ window.responderPreguntaDiccionario = function(pregunta) {
   }
   (async () => {
     if (await cargar('familias-datos.js?v=20261027-dimension-grok')) { await cargar('familias.js'); await cargar('relaciones.js?v=20261009-heuristica'); await cargar('origenes.js?v=20261027'); await cargar('gugol.js?v=20261009-heuristica'); }
-    if (await cargar('agente-config.js')) await cargar('agente-abierto.js');
+    if (await cargar('agente-config.js')) await cargar('agente-abierto.js', '20261205-gramatica');
   })();
 })();
