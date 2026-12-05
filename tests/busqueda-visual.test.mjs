@@ -19,6 +19,7 @@ test('La búsqueda reconoce ejemplos reservados y conserva las copias exactas', 
     }
   }
   assert.ok(indice.etiquetas.ballena);
+  assert.equal(indice.etiquetas.lobo?.length, 512);
   const grupos = await prepararGrupos(entradas, indice, () => { throw new Error('Referencia sin indexar'); });
   const ronaldo = grupos.find(g => g.palabra === 'ronaldo');
   assert.equal(ronaldo.referencias.length, 10);
@@ -33,7 +34,8 @@ test('La búsqueda reconoce ejemplos reservados y conserva las copias exactas', 
     assert.ok(fotosMessi.some(r => r.src === copia.src));
   }
   for (const [palabra, archivo] of [['messi', 'messi-1.jpg'], ['ababol', 'ababol-1.jpg'], ['león', 'leon-1.jpg'],
-    ['ballena', 'ballena-1.jpg'], ['ballena', 'ballena-2.jpg']]) {
+    ['ballena', 'ballena-1.jpg'], ['ballena', 'ballena-2.jpg'],
+    ['lobo', 'lobo-1.jpg'], ['lobo', 'lobo-2.jpg'], ['lobo', 'lobo-3.jpg']]) {
     const grupo = grupos.find(g => g.palabra === palabra);
     const muestra = grupo.referencias.find(r => r.src.split('?')[0].endsWith('/' + archivo));
     assert.equal(posiblesCopias(muestra.ficha.mini, grupos)[0].palabra, palabra);

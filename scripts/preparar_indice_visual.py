@@ -31,6 +31,7 @@ ETIQUETAS = {
   "ballena": "a whale",
   "infinito": "the infinity symbol",
   "perro": "a dog",
+  "lobo": "a wolf",
   "monstruo": "a monster",
   "ropa": "clothes and garments",
   "cristo": "Jesus Christ",
