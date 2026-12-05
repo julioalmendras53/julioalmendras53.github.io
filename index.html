@@ -1514,7 +1514,7 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
         const entradas = Object.entries(dictionary).map(([palabra, entrada]) => [palabra, rutasImagenesDe(entrada)])
           .filter(([, rutas]) => rutas.length);
         try {
-          const visual = await import('./js/busqueda-visual.mjs?v=dos-entradas');
+          const visual = await import('./js/busqueda-visual.mjs?v=indice-revalidado');
           const indice = await visual.cargarIndice();
           const grupos = await visual.prepararGrupos(entradas, indice, cargarImagen);
           if (!vigente()) return;

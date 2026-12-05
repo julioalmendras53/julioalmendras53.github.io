@@ -21,7 +21,7 @@ function leerVector(base64) {
 
 export async function cargarIndice() {
   if (!indicePendiente) {
-    indicePendiente = fetch(new URL('./datos/indice-visual.json?v=dos-entradas', import.meta.url))
+    indicePendiente = fetch(new URL('./datos/indice-visual.json', import.meta.url), {cache: 'no-cache'})
       .then(async respuesta => {
         if (!respuesta.ok) throw new Error('Índice visual no disponible');
         const indice = await respuesta.json();

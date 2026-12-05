@@ -12,6 +12,13 @@ test('La búsqueda reconoce ejemplos reservados y conserva las copias exactas', 
   const json = await readFile(new URL('../js/datos/indice-visual.json', import.meta.url), 'utf8');
   t.mock.method(globalThis, 'fetch', async () => new Response(json));
   const indice = await cargarIndice();
+  for (const [palabra, rutas] of entradas) {
+    for (const src of rutas) {
+      assert.equal(indice.imagenes[src]?.vector.length, 512, `${palabra}: falta el vector de ${src}`);
+      assert.equal(indice.imagenes[src]?.mini.length, 16 * 16 * 3, `${palabra}: falta la miniatura de ${src}`);
+    }
+  }
+  assert.ok(indice.etiquetas.ballena);
   const grupos = await prepararGrupos(entradas, indice, () => { throw new Error('Referencia sin indexar'); });
   const ronaldo = grupos.find(g => g.palabra === 'ronaldo');
   assert.equal(ronaldo.referencias.length, 10);
@@ -25,7 +32,8 @@ test('La búsqueda reconoce ejemplos reservados y conserva las copias exactas', 
     assert.equal(copia.src, src);
     assert.ok(fotosMessi.some(r => r.src === copia.src));
   }
-  for (const [palabra, archivo] of [['messi', 'messi-1.jpg'], ['ababol', 'ababol-1.jpg'], ['león', 'leon-1.jpg']]) {
+  for (const [palabra, archivo] of [['messi', 'messi-1.jpg'], ['ababol', 'ababol-1.jpg'], ['león', 'leon-1.jpg'],
+    ['ballena', 'ballena-1.jpg'], ['ballena', 'ballena-2.jpg']]) {
     const grupo = grupos.find(g => g.palabra === palabra);
     const muestra = grupo.referencias.find(r => r.src.split('?')[0].endsWith('/' + archivo));
     assert.equal(posiblesCopias(muestra.ficha.mini, grupos)[0].palabra, palabra);

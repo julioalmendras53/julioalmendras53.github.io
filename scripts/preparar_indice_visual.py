@@ -28,6 +28,7 @@ ETIQUETAS = {
   "ababol": "a poppy flower",
   "ábaco": "a counting abacus with beads",
   "abacora": "a tuna fish",
+  "ballena": "a whale",
   "infinito": "the infinity symbol",
   "perro": "a dog",
   "monstruo": "a monster",
@@ -61,7 +62,7 @@ CONTRASTES = [
     "Kylian Mbappe", "Diego Maradona", "Ronaldinho", "Neymar",
     "Zinedine Zidane", "a coach in a suit", "a soccer player", "a soccer stadium",
     "a soccer ball", "a sports team", "a tiger", "a leopard", "a sunflower", "a rose",
-    "a cup of coffee",
+    "a cup of coffee", "a dolphin", "a shark", "ocean waves",
 ]
 
 
