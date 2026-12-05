@@ -21,7 +21,7 @@ function leerVector(base64) {
 
 export async function cargarIndice() {
   if (!indicePendiente) {
-    indicePendiente = fetch(new URL('./datos/indice-visual.json?v=referencia-1', import.meta.url))
+    indicePendiente = fetch(new URL('./datos/indice-visual.json?v=dos-entradas', import.meta.url))
       .then(async respuesta => {
         if (!respuesta.ok) throw new Error('Índice visual no disponible');
         const indice = await respuesta.json();
@@ -39,15 +39,17 @@ export async function cargarIndice() {
   return indicePendiente;
 }
 
-function pixeles(imagen, lado, recortar) {
+function pixeles(imagen, lado, recortar, region = [0, 0, 1, 1]) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = lado;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   const {naturalWidth: ancho, naturalHeight: alto} = imagen;
-  const w = recortar ? Math.min(ancho, alto) : ancho;
-  const h = recortar ? w : alto;
+  const [x, y, fraccionAncho, fraccionAlto] = region;
+  const rw = ancho * fraccionAncho, rh = alto * fraccionAlto;
+  const w = recortar ? Math.min(rw, rh) : rw;
+  const h = recortar ? w : rh;
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(imagen, (ancho - w) / 2, (alto - h) / 2, w, h, 0, 0, lado, lado);
+  ctx.drawImage(imagen, ancho * x + (rw - w) / 2, alto * y + (rh - h) / 2, w, h, 0, 0, lado, lado);
   return ctx.getImageData(0, 0, lado, lado).data;
 }
 
@@ -136,9 +138,9 @@ async function cargarMotor(url, informar) {
   }
 }
 
-async function vectorDe(imagen, motor) {
+async function vectorDe(imagen, motor, region) {
   const lado = 224, plano = lado * lado;
-  const rgba = pixeles(imagen, lado, true);
+  const rgba = pixeles(imagen, lado, true, region);
   const datos = new Float32Array(plano * 3);
   for (let c = 0; c < 3; c++) {
     for (let p = 0; p < plano; p++) {
@@ -158,7 +160,7 @@ function coseno(a, b) {
   return suma;
 }
 
-export function clasificar(consulta, grupos, indice) {
+export function clasificar(consulta, grupos, indice, regional = false) {
   const opciones = [];
   for (const {palabra, referencias} of grupos) {
     const afinidades = referencias.filter(r => r.ficha.vector)
@@ -184,7 +186,9 @@ export function clasificar(consulta, grupos, indice) {
     const acuerdo = texto !== null && texto >= 0.238 && texto - textoRival >= 0.007 && visual >= 0.48;
     const parecidoFuerte = visual >= 0.80 && visual - fotoRival >= 0.035 &&
       (texto === null || (texto >= 0.225 && texto >= textoRival - 0.012));
-    if (acuerdo || parecidoFuerte) {
+    const regionClara = !regional || (visual >= 0.54 && texto !== null && texto >= 0.245 && texto - textoRival >= 0.012) ||
+      (visual >= 0.87 && visual - fotoRival >= 0.06);
+    if ((acuerdo || parecidoFuerte) && regionClara) {
       candidatas.push({...opcion, score: visual + 2 * (texto ?? 0.235)});
     }
   }
@@ -192,6 +196,22 @@ export function clasificar(consulta, grupos, indice) {
   if (!candidatas.length || (candidatas[1] && candidatas[0].score - candidatas[1].score < 0.035)) return null;
   const {palabra, src} = candidatas[0];
   return {palabra, src};
+}
+
+// Cada mitad debe respaldar una entrada distinta y contener más evidencia de ella
+// que la mitad opuesta. Dos puntuaciones próximas de la foto entera no bastan.
+export function clasificarPar(vectores, grupos, indice, global) {
+  const resultados = vectores.map(v => clasificar(v, grupos, indice, true));
+  const [a, b] = resultados;
+  if (!a || !b || a.palabra === b.palabra) return null;
+  if (global && global.palabra !== a.palabra && global.palabra !== b.palabra) return null;
+  const diferenciadas = resultados.every(({palabra, src}, i) => {
+    const grupo = grupos.find(g => g.palabra === palabra);
+    const etiqueta = indice.etiquetas[palabra];
+    const ancla = etiqueta || grupo.referencias.find(r => r.src === src).ficha.vector;
+    return coseno(vectores[i], ancla) - coseno(vectores[1 - i], ancla) >= (etiqueta ? 0.015 : 0.06);
+  });
+  return diferenciadas ? resultados : null;
 }
 
 export async function sugerir(imagen, grupos, indice, cargarImagen, informar) {
@@ -208,5 +228,15 @@ export async function sugerir(imagen, grupos, indice, cargarImagen, informar) {
       catch { /* Se pueden comparar las demás referencias. */ }
     }
   }
-  return clasificar(consulta, grupos, indice);
+  const global = clasificar(consulta, grupos, indice);
+  const izquierdaDerecha = [[0, 0, .5, 1], [.5, 0, .5, 1]];
+  const arribaAbajo = [[0, 0, 1, .5], [0, .5, 1, .5]];
+  const divisiones = imagen.naturalWidth >= imagen.naturalHeight
+    ? [izquierdaDerecha, arribaAbajo] : [arribaAbajo, izquierdaDerecha];
+  for (const [primera, segunda] of divisiones) {
+    const vectores = [await vectorDe(imagen, motor, primera), await vectorDe(imagen, motor, segunda)];
+    const par = clasificarPar(vectores, grupos, indice, global);
+    if (par) return par;
+  }
+  return global ? [global] : [];
 }

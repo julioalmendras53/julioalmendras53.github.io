@@ -46,9 +46,12 @@ window.addEventListener('error', e => {
     .galeria-entrada.galeria-3x3 figcaption{position:absolute;left:0;right:0;bottom:0;margin:0;padding:2px 3px 3px;font-size:clamp(7px,1.35vw,10px);line-height:1.15;font-weight:600;color:#fff;text-align:center;background:rgba(0,0,0,.68);text-wrap:balance}
     .visor-imagen{flex-direction:column;gap:12px}
     .visor-pie{margin:0;max-width:min(92vw,760px);color:#fff;text-align:center;font-size:16px;line-height:1.35;background:#111;padding:8px 12px;border-radius:8px}
+    .term[data-clave="ronaldo"] ~ .galeria-3x3 figure img{object-position:center top}
     .galeria-entrada img{cursor:zoom-in}
     .foto-coincidente{outline:4px solid #55cfff;outline-offset:0}
-    #similar-image-result .foto-coincidente{display:block;width:auto;height:auto;max-width:min(180px,55vw);max-height:135px;margin:.35rem auto .65rem;border-radius:6px}
+    .acciones-busqueda-visual{display:flex;flex-wrap:wrap;gap:.6rem}
+    .resultado-visual{cursor:pointer;font:inherit;padding:.45rem .75rem}
+    .resultado-visual .foto-coincidente,.referencia-compartida.foto-coincidente{display:block;width:auto;height:auto;max-width:min(180px,55vw);max-height:135px;margin:.35rem auto .65rem;border-radius:6px}
     .visor-imagen{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.88);box-sizing:border-box;cursor:zoom-out}
     .visor-imagen[hidden]{display:none}
     .visor-imagen img{display:block;max-width:96vw;max-height:94vh;width:auto;height:auto;object-fit:contain;border-radius:8px;background:#fff;box-shadow:0 8px 40px rgba(0,0,0,.45);cursor:zoom-out}
@@ -350,7 +353,37 @@ window.addEventListener('error', e => {
       internet:   { definicion: "Red global de redes que es descentralizada y que funciona con los protocolos TCP/IP para conectar amplisimo contenido multimedia." , video: "videos/internet.webm" }, 
       "egoísmo":{ definicion: "Doctrina que antepone el amor propio al bienestar colectivo." },
       profeta:    { definicion: "Persona que por influjo de Dios conoce lo venidero y advierte a la gente para que se convierta a la fe." },
-      ronaldo:    { definicion: "Leyenda máxima en el fútbol del Real Madrid." },
+      ronaldo: {
+        definicion: "Leyenda máxima en el fútbol del Real Madrid.",
+        imagenes: [
+          "images/ronaldo-1.webp",
+          "images/ronaldo-2.webp",
+          "images/ronaldo-3.webp",
+          "images/ronaldo-4.webp",
+          "images/ronaldo-5.webp",
+          "images/ronaldo-6.webp",
+          "images/ronaldo-7.webp",
+          "images/ronaldo-8.webp",
+          "images/ronaldo-9.webp",
+          "images/ronaldo-10.webp"
+        ],
+        tambienEnFoto: {
+          "images/ronaldo-3.webp": ["messi"],
+          "images/ronaldo-4.webp": ["messi"]
+        },
+        piesArchivo: {
+          "ronaldo-1.webp": "Cristiano con la Champions del Real Madrid y cinco dedos en alto.",
+          "ronaldo-2.webp": "Cristiano remata de chilena ante la Juventus.",
+          "ronaldo-3.webp": "Cristiano y Messi frente a un tablero de ajedrez.",
+          "ronaldo-4.webp": "Cristiano y Messi sonríen durante una gala.",
+          "ronaldo-5.webp": "Cristiano con la camiseta de la Juventus.",
+          "ronaldo-6.webp": "Cristiano con la camiseta de Portugal y dos trofeos de la Liga de Naciones.",
+          "ronaldo-7.webp": "Cristiano en casa con su familia, junto a la cuna.",
+          "ronaldo-8.webp": "Cristiano y su hijo posan en el gimnasio.",
+          "ronaldo-9.webp": "Cristiano y Georgina Rodríguez posan ante las cámaras.",
+          "ronaldo-10.webp": "Cristiano sostiene un trofeo con la camiseta amarilla del Al-Nassr."
+        }
+      },
       embarazada: { definicion: "Participio y adjetivo femenino natural que se refiere a la mujer gestante y que dura 40 semanas o 9 meses para culminar en el parto." , imagen: "images/embarazada.jpeg" }, 
       ñañar:      { definicion: "Terminar una frase con la palabra de inicio." 
       , cita:      "«8091 ñañ es la palabra.8092 La ñañ es transparente como el infinito. 8095 La ñañ será la palabra para designar ese raro gusto por terminar por el inicio»"  },
@@ -902,7 +935,7 @@ searchInput.addEventListener('input', () => {
 
     let revisionBusquedaVisual = 0;
 
-    function renderEntry(term, plain=false, push=true, fotoCoincidente=null) {
+    function renderEntry(term, plain=false, push=true, fotoCoincidente=null, pieCompartido=null) {
       revisionBusquedaVisual++;
       if (/[¿?]/.test(term) && window.responderPreguntaDiccionario) {
         searchInput.value = term;
@@ -938,6 +971,8 @@ searchInput.addEventListener('input', () => {
           return `<div class="def-con-video"><p>${texto}</p><button class="video-miniatura" type="button" data-video-target="video-acepcion-${i+1}" aria-label="Ver video: ${v.titulo || ('Acepción '+(i+1))}"><video muted playsinline preload="metadata"><source src="${v.src}" type="video/webm"></video><span>▶ Ver ejemplo</span></button></div>`;
         }).join('');
         const imagenesVisibles = rutasImagenesDe(entry);
+        const referenciaExterna = fotoCoincidente && !imagenesVisibles.includes(fotoCoincidente);
+        if (referenciaExterna) imagenesVisibles.unshift(fotoCoincidente);
         const pies = Array.isArray(entry.pies) ? entry.pies : [];
         const piesArchivo = entry.piesArchivo && typeof entry.piesArchivo === 'object' ? entry.piesArchivo : null;
         const escaparHtml = (s) => String(s).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"');
@@ -949,8 +984,10 @@ searchInput.addEventListener('input', () => {
           return pies[i] ? String(pies[i]) : '';
         };
         const imagenHtml = imagenesVisibles.length
-          ? `<div class="galeria-entrada${['ababol','messi','leon'].includes(normalizeText(key)) ? ' galeria-3x3' : ''}">${imagenesVisibles.map((src, i) => {
-              const pie = pieDeImagen(src, i);
+          ? `<div class="galeria-entrada${entry.imagenes?.length > 1 ? ' galeria-3x3' : ''}">${imagenesVisibles.map((src, i) => {
+              const pie = referenciaExterna && i === 0
+                ? (pieCompartido || 'Foto compartida de la búsqueda.')
+                : pieDeImagen(src, referenciaExterna ? i - 1 : i);
               const srcEsc = escaparHtml(src);
               const alt = escaparHtml(pie || (key + ' ' + (i + 1)));
               if (!pie) return `<img src="${srcEsc}" alt="${alt}">`;
@@ -1387,26 +1424,63 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
       return candidatos[0];
     }
 
-    function mostrarParecida({palabra, src}, detalle, nota, titulo = 'Imagen parecida encontrada') {
+    function abrirCopia({palabra, src}) {
+      const palabras = new Set([palabra]);
+      let pie = '';
+      for (const [clave, entrada] of Object.entries(dictionary)) {
+        if (!rutasImagenesDe(entrada).includes(src)) continue;
+        palabras.add(clave);
+        pie ||= entrada.piesArchivo?.[src.split('?')[0].split('/').pop()] || '';
+        for (const otra of entrada.tambienEnFoto?.[src] || []) {
+          if (Object.hasOwn(dictionary, otra)) palabras.add(otra);
+        }
+      }
+      if (palabras.size === 1) {
+        searchInput.value = palabra;
+        renderEntry(palabra, false, true, src);
+        return;
+      }
+      const resultados = Array.from(palabras, clave => ({palabra: clave, src, pie}));
+      mostrarParecida(resultados, '', 'Elige la definición que quieras abrir.', 'Entradas que aparecen en esta foto');
+    }
+
+    function mostrarParecida(resultado, detalle, nota, titulo = 'Imagen parecida encontrada') {
+      const resultados = Array.isArray(resultado) ? resultado : [resultado];
       const encabezado = document.createElement('strong');
       encabezado.textContent = titulo;
-      const boton = document.createElement('button');
-      boton.type = 'button';
-      boton.id = 'similar-image-result';
-      boton.style.cssText = 'cursor:pointer;font:inherit;padding:.45rem .75rem';
-      const foto = document.createElement('img');
-      foto.src = src;
-      foto.alt = 'Foto de referencia';
-      foto.className = 'foto-coincidente';
-      boton.append(foto, detalle ? palabra + ' — ' + detalle : palabra);
-      boton.addEventListener('click', () => {
-        document.getElementById('search-input').value = palabra;
-        renderEntry(palabra, false, true, src);
-      });
-      const accion = document.createElement('p'), explicacion = document.createElement('p');
-      accion.append(boton);
+      const acciones = document.createElement('p');
+      acciones.className = 'acciones-busqueda-visual';
+      const explicacion = document.createElement('p');
       explicacion.textContent = nota;
-      output.replaceChildren(encabezado, accion, explicacion);
+      output.replaceChildren(encabezado);
+      const compartida = resultados.length > 1 && resultados.every(r => r.src === resultados[0].src);
+      if (compartida) {
+        const foto = document.createElement('img');
+        foto.src = resultados[0].src;
+        foto.alt = resultados[0].pie || 'Foto compartida de la búsqueda';
+        foto.className = 'referencia-compartida foto-coincidente';
+        output.append(foto);
+      }
+      for (const {palabra, src, pie} of resultados) {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'resultado-visual';
+        if (resultados.length === 1) boton.id = 'similar-image-result';
+        if (!compartida) {
+          const foto = document.createElement('img');
+          foto.src = src;
+          foto.alt = 'Foto de referencia';
+          foto.className = 'foto-coincidente';
+          boton.append(foto);
+        }
+        boton.append(detalle ? palabra + ' — ' + detalle : palabra);
+        boton.addEventListener('click', () => {
+          searchInput.value = palabra;
+          renderEntry(palabra, false, true, src, pie);
+        });
+        acciones.append(boton);
+      }
+      output.append(acciones, explicacion);
       resetBtn.style.display = 'none';
       setMediaButtons(false);
     }
@@ -1430,7 +1504,7 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
         const entradas = Object.entries(dictionary).map(([palabra, entrada]) => [palabra, rutasImagenesDe(entrada)])
           .filter(([, rutas]) => rutas.length);
         try {
-          const visual = await import('./js/busqueda-visual.mjs?v=referencia-1');
+          const visual = await import('./js/busqueda-visual.mjs?v=dos-entradas');
           const indice = await visual.cargarIndice();
           const grupos = await visual.prepararGrupos(entradas, indice, cargarImagen);
           if (!vigente()) return;
@@ -1439,15 +1513,16 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
             try { referencia = await huellaVisualDesdeSrc(copia.src); } catch { continue; }
             if (!vigente()) return;
             if (distanciaVisual(firma, referencia) <= .045) {
-              document.getElementById('search-input').value = copia.palabra;
-              renderEntry(copia.palabra, false, true, copia.src);
+              abrirCopia(copia);
               return;
             }
           }
           informar('Preparando la búsqueda por contenido…');
           const resultado = await visual.sugerir(imagen, grupos, indice, cargarImagen, informar);
           if (!vigente()) return;
-          if (resultado) {
+          if (resultado.length === 2) {
+            mostrarParecida(resultado, '', 'Elige una definición para ver su foto de referencia en celeste.', 'Dos posibles entradas en tu foto');
+          } else if (resultado.length === 1) {
             mostrarParecida(resultado, '', 'Abre la definición para ver esta foto marcada en celeste.', 'Posible entrada por el contenido de tu foto');
           } else {
             informar('Sin coincidencias claras. Prueba otra foto donde se vea mejor el sujeto.');
@@ -1517,7 +1592,7 @@ const banderaHtml = entry.bandera ? ` <span class="bandera-lema" aria-label="Ban
         const mejor=candidatos[0]||null, segundo=candidatos[1]||null;
         // El texto escrito en el buscador no interviene: solo se rellena al decidir.
         if(mejor&&mejor.global<=.045){
-          document.getElementById('search-input').value=mejor.palabra;renderEntry(mejor.palabra,false,true,mejor.src);return;
+          abrirCopia(mejor);return;
         }
         if(mejor){
           const similitud=Math.max(0,Math.min(100,(1-mejor.distancia)*100));

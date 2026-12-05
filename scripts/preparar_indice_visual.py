@@ -36,6 +36,7 @@ ETIQUETAS = {
   "madre": "a mother with her child",
   "espíritu": "a ghost",
   "messi": "Lionel Messi",
+  "ronaldo": "Cristiano Ronaldo",
   "triángulo": "a geometric triangle",
   "galaxia": "a galaxy in space",
   "infierno": "hell engulfed in flames",
@@ -57,7 +58,7 @@ ETIQUETAS = {
 
 # Ejemplos fuera de las entradas que comparten aspecto o contexto con ellas.
 CONTRASTES = [
-    "Cristiano Ronaldo", "Kylian Mbappe", "Diego Maradona", "Ronaldinho", "Neymar",
+    "Kylian Mbappe", "Diego Maradona", "Ronaldinho", "Neymar",
     "Zinedine Zidane", "a coach in a suit", "a soccer player", "a soccer stadium",
     "a soccer ball", "a sports team", "a tiger", "a leopard", "a sunflower", "a rose",
     "a cup of coffee",

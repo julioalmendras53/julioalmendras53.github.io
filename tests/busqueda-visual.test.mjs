@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import vm from 'node:vm';
-import {cargarIndice, clasificar, prepararGrupos, posiblesCopias} from '../js/busqueda-visual.mjs';
+import {cargarIndice, clasificar, clasificarPar, prepararGrupos, posiblesCopias} from '../js/busqueda-visual.mjs';
 
 test('La búsqueda reconoce ejemplos reservados y conserva las copias exactas', async t => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
@@ -13,6 +13,11 @@ test('La búsqueda reconoce ejemplos reservados y conserva las copias exactas', 
   t.mock.method(globalThis, 'fetch', async () => new Response(json));
   const indice = await cargarIndice();
   const grupos = await prepararGrupos(entradas, indice, () => { throw new Error('Referencia sin indexar'); });
+  const ronaldo = grupos.find(g => g.palabra === 'ronaldo');
+  assert.equal(ronaldo.referencias.length, 10);
+  const retratos = [indice.imagenes['images/messi-8.webp'].vector, indice.imagenes['images/ronaldo-5.webp'].vector];
+  assert.deepEqual(clasificarPar(retratos, grupos, indice, null)?.map(r => r.palabra), ['messi', 'ronaldo']);
+  assert.equal(clasificarPar([retratos[1], retratos[1]], grupos, indice, null), null);
   const fotosMessi = grupos.find(g => g.palabra === 'messi').referencias;
   for (const src of ['images/messi-8.webp', 'images/messi-9.webp']) {
     assert.ok(indice.imagenes[src]?.vector);
