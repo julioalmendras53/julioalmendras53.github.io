@@ -44,7 +44,8 @@ window.addEventListener('error', e => {
     .galeria-entrada.galeria-2col figure{margin:0;min-width:0}
     .galeria-entrada.galeria-2col img{flex:none;width:100%;max-width:100%;height:auto;max-height:none;object-fit:contain}
     @media(max-width:520px){.galeria-entrada.galeria-2col{grid-template-columns:1fr}}
-    .galeria-entrada.galeria-3x3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .galeria-entrada.galeria-3x3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+    .galeria-entrada.galeria-3x3 > img{flex:none;width:100%;max-width:100%;height:auto;max-height:none;object-fit:contain}
     .galeria-entrada.galeria-3x3 figure{position:relative;margin:0;min-width:0;aspect-ratio:1/1;overflow:hidden;border-radius:8px;border:1px solid #e4e4e4;background:#111}
     .galeria-entrada.galeria-3x3 figure img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;border:0;border-radius:0;aspect-ratio:auto}
     .galeria-entrada.galeria-3x3 figcaption{position:absolute;left:0;right:0;bottom:0;margin:0;padding:2px 3px 3px;font-size:clamp(7px,1.35vw,10px);line-height:1.15;font-weight:600;color:#fff;text-align:center;background:rgba(0,0,0,.68);text-wrap:balance}
@@ -561,6 +562,7 @@ window.addEventListener('error', e => {
         "leon-3.jpg": "León de melena dorada de pie sobre un montículo en la sabana, al atardecer."
       } },
       ballena: { definiciones: ["1. f. Zool. Mamífero marino del orden de los cetáceos, de gran tamaño, que respira por espiráculos situados en lo alto de la cabeza y que, en lugar de dientes, tiene láminas córneas llamadas barbas, con las que filtra el alimento. La ballena azul es el animal más grande que ha existido.", "2. f. Cada una de las láminas córneas que la ballena tiene en la mandíbula superior, usadas antiguamente como varillas de corsés y paraguas.", "3. f. coloq. Persona muy gorda."], categorias: ["sustantivo"], imagenes: ["images/ballena-1.jpg", "images/ballena-2.jpg"] },
+      lobo: { lema: "lobo, ba", definiciones: ["1. m. y f. Zool. Mamífero carnívoro de la familia de los cánidos, del tamaño de un perro grande, de pelaje gris o pardo, orejas erguidas y cola larga y peluda. Vive en manadas jerarquizadas, caza en grupo y se comunica mediante aullidos. Es el antepasado salvaje del perro.", "2. m. Persona astuta y peligrosa, que se aprovecha de los demás con engaño. Por ejemplo, lobo con piel de oveja."], categorias: ["sustantivo"], imagenes: ["images/lobo-1.jpg", "images/lobo-2.jpg", "images/lobo-3.jpg"] },
       mapear:{ definiciones: [ 
                                  "1.Crear mapas de territorios con sus límites." , 
                                  "2.Investigar la parte en el todo, por ejemplo: los genes en los cromosomas.",
